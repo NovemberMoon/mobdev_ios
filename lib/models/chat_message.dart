@@ -1,4 +1,8 @@
-enum MessageSendStatus { sending, sent, unconfirmed }
+enum MessageSendStatus {
+  sending,
+  sent,
+  unconfirmed,
+}
 
 class ChatMessage {
   final String localKey;
@@ -7,9 +11,11 @@ class ChatMessage {
   final String to;
   final String? text;
   final String? imageLink;
+  final String? localImagePath;
   final DateTime? time;
   final MessageSendStatus status;
   final bool uncertainDelivery;
+  final bool isLocal;
 
   const ChatMessage({
     required this.localKey,
@@ -18,12 +24,19 @@ class ChatMessage {
     this.serverId,
     this.text,
     this.imageLink,
+    this.localImagePath,
     this.time,
     this.status = MessageSendStatus.sent,
     this.uncertainDelivery = false,
+    this.isLocal = false,
   });
 
-  bool get isImage => imageLink != null && imageLink!.isNotEmpty;
+  bool get hasServerImage => imageLink != null && imageLink!.isNotEmpty;
+
+  bool get hasLocalImage =>
+      localImagePath != null && localImagePath!.isNotEmpty;
+
+  bool get isImage => hasServerImage || hasLocalImage;
 
   bool get isText => text != null && text!.isNotEmpty;
 
@@ -34,9 +47,11 @@ class ChatMessage {
     String? to,
     String? text,
     String? imageLink,
+    String? localImagePath,
     DateTime? time,
     MessageSendStatus? status,
     bool? uncertainDelivery,
+    bool? isLocal,
   }) {
     return ChatMessage(
       localKey: localKey ?? this.localKey,
@@ -45,9 +60,11 @@ class ChatMessage {
       to: to ?? this.to,
       text: text ?? this.text,
       imageLink: imageLink ?? this.imageLink,
+      localImagePath: localImagePath ?? this.localImagePath,
       time: time ?? this.time,
       status: status ?? this.status,
       uncertainDelivery: uncertainDelivery ?? this.uncertainDelivery,
+      isLocal: isLocal ?? this.isLocal,
     );
   }
 
@@ -91,6 +108,7 @@ class ChatMessage {
       time: parsedTime,
       status: MessageSendStatus.sent,
       uncertainDelivery: false,
+      isLocal: false,
     );
   }
 

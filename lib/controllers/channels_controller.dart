@@ -21,8 +21,8 @@ class ChannelsController extends ChangeNotifier {
   ChannelsController({
     required ApiService apiService,
     required AuthController authController,
-  }) : _apiService = apiService,
-       _authController = authController {
+  })  : _apiService = apiService,
+        _authController = authController {
     _authController.addListener(_handleAuthChanged);
     _handleAuthChanged();
   }
@@ -37,6 +37,19 @@ class ChannelsController extends ChangeNotifier {
     if (_refreshError == null) return;
     _refreshError = null;
     _safeNotify();
+  }
+
+  String ensureChannel(String rawName) {
+    final trimmed = rawName.trim();
+    final fullChannel =
+        trimmed.endsWith('@channel') ? trimmed : '$trimmed@channel';
+
+    if (!_channels.contains(fullChannel)) {
+      _channels = [fullChannel, ..._channels];
+      _error = null;
+      _safeNotify();
+    }
+    return fullChannel;
   }
 
   Future<void> refreshChannels() => loadChannels(forceRefresh: true);

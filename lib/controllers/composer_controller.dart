@@ -18,6 +18,7 @@ class ComposerController extends ChangeNotifier {
   final Map<String, String> _drafts = {};
   final Map<String, List<ChatMessage>> _localByChannel = {};
   final Set<String> _sendingChannels = {};
+  final Set<String> _uploadingImageChannels = {};
   final Set<String> _retryingKeys = {};
   int _draftRevision = 0;
   int _localCounter = 0;
@@ -26,9 +27,9 @@ class ComposerController extends ChangeNotifier {
     required ApiService apiService,
     required DraftStorageService draftStorage,
     required AuthController authController,
-  }) : _apiService = apiService,
-       _draftStorage = draftStorage,
-       _authController = authController {
+  })  : _apiService = apiService,
+        _draftStorage = draftStorage,
+        _authController = authController {
     _authController.addListener(_handleAuthChanged);
     _handleAuthChanged();
   }
@@ -38,6 +39,9 @@ class ComposerController extends ChangeNotifier {
   String draftFor(String channel) => _drafts[channel] ?? '';
 
   bool isSending(String channel) => _sendingChannels.contains(channel);
+
+  bool isUploadingImage(String channel) =>
+      _uploadingImageChannels.contains(channel);
 
   bool canSend(String channel) =>
       !isSending(channel) && draftFor(channel).trim().isNotEmpty;
@@ -74,12 +78,12 @@ class ComposerController extends ChangeNotifier {
     );
   }
 
-  Future<void> sendMessage(String channel) async {
+  Future<bool> sendMessage(String channel) async {
     final session = _authController.session;
-    if (session == null || _sendingChannels.contains(channel)) return;
+    if (session == null || _sendingChannels.contains(channel)) return false;
 
     final textToSend = (_drafts[channel] ?? '').trim();
-    if (textToSend.isEmpty) return;
+    if (textToSend.isEmpty) return false;
 
     final sessionVersion = _authController.sessionVersion;
     final localKey = 'local_${++_localCounter}';
@@ -90,13 +94,11 @@ class ComposerController extends ChangeNotifier {
       text: textToSend,
       time: DateTime.now(),
       status: MessageSendStatus.sending,
+      isLocal: true,
     );
 
     _sendingChannels.add(channel);
-    _localByChannel[channel] = [
-      localMessage,
-      ...(_localByChannel[channel] ?? const []),
-    ];
+    _prependLocal(channel, localMessage);
 
     // Очищаем редактор в памяти; с диска удалим только после ответа 200 OK.
     _drafts.remove(channel);
@@ -104,7 +106,7 @@ class ComposerController extends ChangeNotifier {
     _safeNotify();
 
     try {
-      await _dispatchMessage(
+      return await _dispatchText(
         session,
         sessionVersion,
         channel,
@@ -119,16 +121,53 @@ class ComposerController extends ChangeNotifier {
     }
   }
 
-  Future<void> retryMessage(String channel, String localKey) async {
+  Future<bool> sendImage(String channel, String filePath) async {
     final session = _authController.session;
-    if (session == null || _retryingKeys.contains(localKey)) return;
+    if (session == null ||
+        filePath.isEmpty ||
+        _uploadingImageChannels.contains(channel)) {
+      return false;
+    }
+
+    final sessionVersion = _authController.sessionVersion;
+    final localKey = 'local_${++_localCounter}';
+    final localMessage = ChatMessage(
+      localKey: localKey,
+      from: session.username,
+      to: channel,
+      localImagePath: filePath,
+      time: DateTime.now(),
+      status: MessageSendStatus.sending,
+      isLocal: true,
+    );
+
+    _uploadingImageChannels.add(channel);
+    _prependLocal(channel, localMessage);
+    _safeNotify();
+
+    try {
+      return await _dispatchImage(
+        session,
+        sessionVersion,
+        channel,
+        localKey,
+        filePath,
+      );
+    } finally {
+      if (_isSessionActive(sessionVersion)) {
+        _uploadingImageChannels.remove(channel);
+        _safeNotify();
+      }
+    }
+  }
+
+  Future<bool> retryMessage(String channel, String localKey) async {
+    final session = _authController.session;
+    if (session == null || _retryingKeys.contains(localKey)) return false;
 
     final existing = _findLocal(channel, localKey);
-    if (existing == null ||
-        existing.status == MessageSendStatus.sending ||
-        existing.text == null ||
-        existing.text!.trim().isEmpty) {
-      return;
+    if (existing == null || existing.status == MessageSendStatus.sending) {
+      return false;
     }
 
     final sessionVersion = _authController.sessionVersion;
@@ -144,13 +183,25 @@ class ComposerController extends ChangeNotifier {
     _safeNotify();
 
     try {
-      await _dispatchMessage(
-        session,
-        sessionVersion,
-        channel,
-        localKey,
-        existing.text!,
-      );
+      if (existing.hasLocalImage) {
+        return await _dispatchImage(
+          session,
+          sessionVersion,
+          channel,
+          localKey,
+          existing.localImagePath!,
+        );
+      }
+      if (existing.isText) {
+        return await _dispatchText(
+          session,
+          sessionVersion,
+          channel,
+          localKey,
+          existing.text!,
+        );
+      }
+      return false;
     } finally {
       if (_isSessionActive(sessionVersion)) {
         _retryingKeys.remove(localKey);
@@ -170,14 +221,7 @@ class ComposerController extends ChangeNotifier {
       return;
     }
 
-    final remaining = (_localByChannel[channel] ?? const [])
-        .where((m) => m.localKey != localKey)
-        .toList();
-    if (remaining.isEmpty) {
-      _localByChannel.remove(channel);
-    } else {
-      _localByChannel[channel] = remaining;
-    }
+    _removeLocal(channel, localKey);
 
     final currentText = _drafts[channel] ?? '';
     final restored = currentText.isEmpty
@@ -195,21 +239,73 @@ class ComposerController extends ChangeNotifier {
     );
   }
 
-  Future<void> _dispatchMessage(
+  void dismissLocalMessage(String channel, String localKey) {
+    final existing = _findLocal(channel, localKey);
+    if (existing == null || existing.status != MessageSendStatus.unconfirmed) {
+      return;
+    }
+    _removeLocal(channel, localKey);
+    _safeNotify();
+  }
+
+  Future<bool> _dispatchText(
     AuthSession session,
     int sessionVersion,
     String channel,
     String localKey,
     String text,
   ) async {
-    try {
-      final serverId = await _apiService.sendMessage(
+    return _runDispatch(
+      sessionVersion: sessionVersion,
+      channel: channel,
+      localKey: localKey,
+      request: () => _apiService.sendMessage(
         token: session.token,
         from: session.username,
         to: channel,
         text: text,
-      );
-      if (!_isSessionActive(sessionVersion)) return;
+      ),
+      onConfirmed: () async {
+        if ((_drafts[channel] ?? '').isEmpty) {
+          await _draftStorage.removeDraft(
+            username: session.username,
+            channel: channel,
+          );
+        }
+      },
+    );
+  }
+
+  Future<bool> _dispatchImage(
+    AuthSession session,
+    int sessionVersion,
+    String channel,
+    String localKey,
+    String filePath,
+  ) async {
+    return _runDispatch(
+      sessionVersion: sessionVersion,
+      channel: channel,
+      localKey: localKey,
+      request: () => _apiService.sendImage(
+        token: session.token,
+        from: session.username,
+        to: channel,
+        filePath: filePath,
+      ),
+    );
+  }
+
+  Future<bool> _runDispatch({
+    required int sessionVersion,
+    required String channel,
+    required String localKey,
+    required Future<String> Function() request,
+    Future<void> Function()? onConfirmed,
+  }) async {
+    try {
+      final serverId = await request();
+      if (!_isSessionActive(sessionVersion)) return false;
 
       _updateLocal(
         channel,
@@ -220,18 +316,13 @@ class ComposerController extends ChangeNotifier {
           uncertainDelivery: false,
         ),
       );
-
-      if ((_drafts[channel] ?? '').isEmpty) {
-        await _draftStorage.removeDraft(
-          username: session.username,
-          channel: channel,
-        );
-      }
+      if (onConfirmed != null) await onConfirmed();
+      return true;
     } on ApiException catch (error) {
-      if (!_isSessionActive(sessionVersion)) return;
+      if (!_isSessionActive(sessionVersion)) return false;
       if (error.type == ApiErrorType.unauthorized) {
         await _authController.handleUnauthorized(sessionVersion);
-        return;
+        return false;
       }
       _updateLocal(
         channel,
@@ -241,8 +332,9 @@ class ComposerController extends ChangeNotifier {
           uncertainDelivery: error.mayHaveBeenDelivered,
         ),
       );
+      return false;
     } catch (_) {
-      if (!_isSessionActive(sessionVersion)) return;
+      if (!_isSessionActive(sessionVersion)) return false;
       _updateLocal(
         channel,
         localKey,
@@ -251,6 +343,7 @@ class ComposerController extends ChangeNotifier {
           uncertainDelivery: true,
         ),
       );
+      return false;
     }
   }
 
@@ -269,6 +362,24 @@ class ComposerController extends ChangeNotifier {
     if (changed) {
       _draftRevision++;
       _safeNotify();
+    }
+  }
+
+  void _prependLocal(String channel, ChatMessage message) {
+    _localByChannel[channel] = [
+      message,
+      ...(_localByChannel[channel] ?? const []),
+    ];
+  }
+
+  void _removeLocal(String channel, String localKey) {
+    final remaining = (_localByChannel[channel] ?? const [])
+        .where((m) => m.localKey != localKey)
+        .toList();
+    if (remaining.isEmpty) {
+      _localByChannel.remove(channel);
+    } else {
+      _localByChannel[channel] = remaining;
     }
   }
 
@@ -319,6 +430,7 @@ class ComposerController extends ChangeNotifier {
     _drafts.clear();
     _localByChannel.clear();
     _sendingChannels.clear();
+    _uploadingImageChannels.clear();
     _retryingKeys.clear();
     _draftRevision++;
   }

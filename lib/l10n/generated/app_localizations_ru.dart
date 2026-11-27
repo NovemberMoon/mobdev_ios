@@ -36,6 +36,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loginEmptyFieldsError => 'Введите логин и пароль';
 
   @override
+  String get registerPromptButton => 'Нет аккаунта? Зарегистрироваться';
+
+  @override
+  String get registerTitle => 'Регистрация';
+
+  @override
+  String get registerButton => 'Создать аккаунт';
+
+  @override
+  String get registerEmptyNameError => 'Введите имя пользователя';
+
+  @override
+  String get registerSuccessTitle => 'Аккаунт создан';
+
+  @override
+  String registerSuccessBody(String password) {
+    return 'Ваш пароль: $password\nСохраните его — данные уже подставлены в форму входа.';
+  }
+
+  @override
+  String get okButton => 'Понятно';
+
+  @override
   String get errorInvalidCredentials => 'Неверный логин или пароль';
 
   @override
@@ -64,6 +87,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get refreshTooltip => 'Обновить';
+
+  @override
+  String get newChannelTooltip => 'Создать канал';
+
+  @override
+  String get newChannelTitle => 'Новый канал';
+
+  @override
+  String get newChannelHint => 'Название канала';
+
+  @override
+  String get createButton => 'Создать';
 
   @override
   String get logoutTooltip => 'Выйти из аккаунта';
@@ -100,13 +135,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get messagesStartOfHistory => 'Начало истории';
 
   @override
+  String get dateToday => 'Сегодня';
+
+  @override
+  String get dateYesterday => 'Вчера';
+
+  @override
   String get messageInputLabel => 'Сообщение';
 
   @override
-  String get messageInputHint => 'Напишите сообщение...';
+  String get messageInputHint => 'Сообщение...';
 
   @override
   String get sendButtonTooltip => 'Отправить сообщение';
+
+  @override
+  String get attachImageTooltip => 'Прикрепить фото';
+
+  @override
+  String get imagePickError => 'Не удалось выбрать изображение';
 
   @override
   String get statusSending => 'Отправляется';
@@ -119,6 +166,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get returnToEditorButton => 'В редактор';
+
+  @override
+  String get removeFailedMessageButton => 'Удалить';
 
   @override
   String get retryWarningTitle => 'Повторная отправка';

@@ -148,6 +148,48 @@ abstract class AppLocalizations {
   /// **'Введите логин и пароль'**
   String get loginEmptyFieldsError;
 
+  /// No description provided for @registerPromptButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет аккаунта? Зарегистрироваться'**
+  String get registerPromptButton;
+
+  /// No description provided for @registerTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Регистрация'**
+  String get registerTitle;
+
+  /// No description provided for @registerButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать аккаунт'**
+  String get registerButton;
+
+  /// No description provided for @registerEmptyNameError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите имя пользователя'**
+  String get registerEmptyNameError;
+
+  /// No description provided for @registerSuccessTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Аккаунт создан'**
+  String get registerSuccessTitle;
+
+  /// No description provided for @registerSuccessBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ваш пароль: {password}\nСохраните его — данные уже подставлены в форму входа.'**
+  String registerSuccessBody(String password);
+
+  /// No description provided for @okButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Понятно'**
+  String get okButton;
+
   /// No description provided for @errorInvalidCredentials.
   ///
   /// In ru, this message translates to:
@@ -207,6 +249,30 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Обновить'**
   String get refreshTooltip;
+
+  /// No description provided for @newChannelTooltip.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать канал'**
+  String get newChannelTooltip;
+
+  /// No description provided for @newChannelTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый канал'**
+  String get newChannelTitle;
+
+  /// No description provided for @newChannelHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название канала'**
+  String get newChannelHint;
+
+  /// No description provided for @createButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать'**
+  String get createButton;
 
   /// No description provided for @logoutTooltip.
   ///
@@ -274,6 +340,18 @@ abstract class AppLocalizations {
   /// **'Начало истории'**
   String get messagesStartOfHistory;
 
+  /// No description provided for @dateToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сегодня'**
+  String get dateToday;
+
+  /// No description provided for @dateYesterday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вчера'**
+  String get dateYesterday;
+
   /// No description provided for @messageInputLabel.
   ///
   /// In ru, this message translates to:
@@ -283,7 +361,7 @@ abstract class AppLocalizations {
   /// No description provided for @messageInputHint.
   ///
   /// In ru, this message translates to:
-  /// **'Напишите сообщение...'**
+  /// **'Сообщение...'**
   String get messageInputHint;
 
   /// No description provided for @sendButtonTooltip.
@@ -291,6 +369,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Отправить сообщение'**
   String get sendButtonTooltip;
+
+  /// No description provided for @attachImageTooltip.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить фото'**
+  String get attachImageTooltip;
+
+  /// No description provided for @imagePickError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось выбрать изображение'**
+  String get imagePickError;
 
   /// No description provided for @statusSending.
   ///
@@ -315,6 +405,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В редактор'**
   String get returnToEditorButton;
+
+  /// No description provided for @removeFailedMessageButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить'**
+  String get removeFailedMessageButton;
 
   /// No description provided for @retryWarningTitle.
   ///

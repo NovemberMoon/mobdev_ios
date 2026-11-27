@@ -29,8 +29,8 @@ class ChatController extends ChangeNotifier {
   ChatController({
     required ApiService apiService,
     required AuthController authController,
-  }) : _apiService = apiService,
-       _authController = authController {
+  })  : _apiService = apiService,
+        _authController = authController {
     _authController.addListener(_handleAuthChanged);
     _handleAuthChanged();
   }
@@ -38,9 +38,9 @@ class ChatController extends ChangeNotifier {
   String? get selectedChannel => _selectedChannel;
   List<ChatMessage> get messages => List<ChatMessage>.unmodifiable(_messages);
   Set<String> get syncedServerIds => {
-    for (final message in _messages)
-      if (message.serverId != null) message.serverId!,
-  };
+        for (final message in _messages)
+          if (message.serverId != null) message.serverId!,
+      };
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
   bool get isLoadingMore => _isLoadingMore;
@@ -127,12 +127,12 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshMessages() async {
+  Future<void> refreshMessages({bool silent = false}) async {
     final channel = _selectedChannel;
     final session = _authController.session;
     if (channel == null || session == null || _isRefreshing) return;
 
-    if (_messages.isEmpty && !_isLoading) {
+    if (_messages.isEmpty && !_isLoading && !silent) {
       await retryLoadMessages();
       return;
     }
@@ -140,9 +140,11 @@ class ChatController extends ChangeNotifier {
     final sessionVersion = _authController.sessionVersion;
     final requestToken = _requestToken;
 
-    _isRefreshing = true;
-    _refreshError = null;
-    _safeNotify();
+    if (!silent) {
+      _isRefreshing = true;
+      _refreshError = null;
+      _safeNotify();
+    }
 
     try {
       final latest = await _apiService.getMessages(
@@ -156,7 +158,8 @@ class ChatController extends ChangeNotifier {
       _error = null;
     } catch (error) {
       if (!_isActiveRequest(sessionVersion, channel, requestToken)) return;
-      _refreshError = await _classifyError(error, sessionVersion);
+      final classified = await _classifyError(error, sessionVersion);
+      if (!silent) _refreshError = classified;
     } finally {
       if (_isActiveRequest(sessionVersion, channel, requestToken)) {
         _isRefreshing = false;
@@ -306,7 +309,11 @@ class ChatController extends ChangeNotifier {
     _scrollOffsets.clear();
   }
 
-  bool _isActiveRequest(int sessionVersion, String channel, int requestToken) {
+  bool _isActiveRequest(
+    int sessionVersion,
+    String channel,
+    int requestToken,
+  ) {
     return !_isDisposed &&
         _authController.session != null &&
         _authController.sessionVersion == sessionVersion &&

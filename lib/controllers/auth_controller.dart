@@ -24,9 +24,9 @@ class AuthController extends ChangeNotifier {
     required ApiService apiService,
     required AuthStorageService authStorage,
     required DraftStorageService draftStorage,
-  }) : _apiService = apiService,
-       _authStorage = authStorage,
-       _draftStorage = draftStorage;
+  })  : _apiService = apiService,
+        _authStorage = authStorage,
+        _draftStorage = draftStorage;
 
   AuthSession? get session => _session;
   int get sessionVersion => _sessionVersion;
@@ -58,6 +58,24 @@ class AuthController extends ChangeNotifier {
     _hasEmptyFieldsError = false;
     _sessionExpired = false;
     _safeNotify();
+  }
+
+  Future<({String? password, ApiErrorType? error})> registerUser(
+    String username,
+  ) async {
+    final cleanUsername = username.trim();
+    if (cleanUsername.isEmpty) {
+      return (password: null, error: ApiErrorType.unknown);
+    }
+
+    try {
+      final password = await _apiService.register(username: cleanUsername);
+      return (password: password, error: null);
+    } on ApiException catch (error) {
+      return (password: null, error: error.type);
+    } catch (_) {
+      return (password: null, error: ApiErrorType.unknown);
+    }
   }
 
   Future<bool> login({

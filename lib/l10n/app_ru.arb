@@ -10,6 +10,20 @@
   "hidePasswordTooltip": "Скрыть пароль",
   "loginButton": "Войти",
   "loginEmptyFieldsError": "Введите логин и пароль",
+  "registerPromptButton": "Нет аккаунта? Зарегистрироваться",
+  "registerTitle": "Регистрация",
+  "registerButton": "Создать аккаунт",
+  "registerEmptyNameError": "Введите имя пользователя",
+  "registerSuccessTitle": "Аккаунт создан",
+  "registerSuccessBody": "Ваш пароль: {password}\nСохраните его — данные уже подставлены в форму входа.",
+  "@registerSuccessBody": {
+    "placeholders": {
+      "password": {
+        "type": "String"
+      }
+    }
+  },
+  "okButton": "Понятно",
 
   "errorInvalidCredentials": "Неверный логин или пароль",
   "errorConnection": "Не удалось связаться с сервером",
@@ -22,6 +36,10 @@
   "chatsLoadError": "Не удалось загрузить список каналов",
   "selectChatPrompt": "Выберите чат",
   "refreshTooltip": "Обновить",
+  "newChannelTooltip": "Создать канал",
+  "newChannelTitle": "Новый канал",
+  "newChannelHint": "Название канала",
+  "createButton": "Создать",
   "logoutTooltip": "Выйти из аккаунта",
   "logoutButton": "Выйти",
   "retryButton": "Повторить",
@@ -34,15 +52,20 @@
   "messagesLoadMoreError": "Не удалось загрузить предыдущие сообщения",
   "messagesRefreshError": "Не удалось обновить сообщения",
   "messagesStartOfHistory": "Начало истории",
+  "dateToday": "Сегодня",
+  "dateYesterday": "Вчера",
 
   "messageInputLabel": "Сообщение",
-  "messageInputHint": "Напишите сообщение...",
+  "messageInputHint": "Сообщение...",
   "sendButtonTooltip": "Отправить сообщение",
+  "attachImageTooltip": "Прикрепить фото",
+  "imagePickError": "Не удалось выбрать изображение",
 
   "statusSending": "Отправляется",
   "statusSent": "Отправлено",
   "statusSendUnconfirmed": "Не удалось подтвердить отправку",
   "returnToEditorButton": "В редактор",
+  "removeFailedMessageButton": "Удалить",
 
   "retryWarningTitle": "Повторная отправка",
   "retryWarningBody": "Ответ от сервера не был получен, но сообщение могло быть уже доставлено. Повторная отправка может создать дубликат. Отправить ещё раз?",
